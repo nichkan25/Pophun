@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Academy Worlds V7: Roblox & Cyber Effect</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
+body,html{width:100%;height:100%;overflow:hidden;background:#020617;font-family:'Segoe UI',Roboto,sans-serif;color:#fff}
+#canvas-container{width:100%;height:100%;position:absolute;z-index:1}
+#ui-layer{position:absolute;top:0;left:0;width:100%;height:100%;z-index:10;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:15px}
+.interactive{pointer-events:auto}
+
+/* UI Free Fire Layout */
+.ff-lobby-container{display:flex;width:100%;height:100%;position:absolute;top:0;left:0;z-index:20;background:rgba(2,6,23,0.6)}
+.ff-left-shop{width:450px;height:100%;background:linear-gradient(to right, rgba(15,23,42,0.98), rgba(15,23,42,0.88));border-right:3px solid #eab308;padding:20px;display:flex;flex-direction:column;overflow-y:auto}
+.ff-right-view{flex:1;height:100%;position:relative;pointer-events:none}
+
+.shop-tabs{display:flex;gap:5px;margin-bottom:12px}
+.tab-btn{flex:1;background:#1e293b;border:1px solid #475569;color:#94a3b8;padding:10px;font-weight:bold;cursor:pointer;border-radius:8px;font-size:13px}
+.tab-btn.active{background:#eab308;color:#000;border-color:#fde047}
+
+.item-list-scroll{flex:1;overflow-y:auto;padding-right:5px;display:flex;flex-direction:column;gap:10px}
+.ff-item-card{background:rgba(30,41,59,0.8);border:2px solid #475569;padding:10px;border-radius:12px;display:flex;align-items:center;gap:15px;transition:0.1s}
+.ff-item-card.equipped{border-color:#eab308;background:rgba(234,179,8,0.08)}
+
+.preview-3d-box{width:75px;height:75px;background:#0f172a;border:2px solid #475569;border-radius:8px;overflow:hidden;position:relative}
+
+.btn{background:linear-gradient(135deg,#eab308,#ef4444);color:#fff;border:0;padding:12px;border-radius:10px;font-weight:bold;cursor:pointer;width:100%;font-size:14px;box-shadow:0 4px 0 #a16207;text-align:center}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a16207}
+
+/* แผนที่โลกและด่าน */
+.map-grid{display:grid;grid-template-columns:1fr;gap:15px;margin-top:15px}
+.world-card{background:rgba(30,41,59,0.9);border:2px solid #3b82f6;border-radius:14px;padding:15px}
+.stage-btn-group{display:flex;gap:8px;margin-top:10px}
+.stage-btn{flex:1;background:#2563eb;color:#fff;border:0;padding:8px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:12px}
+.stage-btn:hover{background:#1d4ed8}
+
+/* จอยสติ๊กและปุ่มเกม */
+#joystick-wrapper{position:absolute;bottom:30px;left:30px;width:110px;height:110px;background:rgba(255,255,255,0.05);border-radius:50%;border:2px solid #eab308;display:none;align-items:center;justify-content:center}
+#joystick-stick{width:45px;height:45px;background:linear-gradient(135deg,#eab308,#ef4444);border-radius:50%;position:absolute}
+#action-layout{position:absolute;bottom:30px;right:30px;display:none;gap:12px}
+.btn-action{width:70px;height:70px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.5)}
+.btn-atk{background:#dc2626}.btn-jmp{background:#2563eb}
+#interact-btn{position:absolute;bottom:120px;right:40px;width:120px;background:#10b981;border:2px solid #fff;box-shadow:0 0 15px #10b981;display:none}
+
+.popup-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(2,6,23,0.95);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.popup-content{background:#1e293b;border:3px solid #eab308;padding:25px;border-radius:20px;max-width:500px;width:100%;box-shadow:0 0 30px rgba(234,179,8,0.25)}
+.ans-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:15px}
+.ans-option{background:#334155;color:#fff;border:1px solid #475569;padding:12px;border-radius:10px;font-size:14px;cursor:pointer;text-align:left;width:100%}
+.ans-option:hover{background:#475569;border-color:#eab308}
+.hud-card{background:rgba(15,23,42,0.9);padding:8px 18px;border-radius:20px;font-weight:bold;border:1px solid #eab308;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="main-menu-screen" class="popup-overlay" style="z-index:60;">
+    <div class="popup-content interactive" style="max-width:480px; text-align:center;">
+        <h1 style="color:#eab308; font-size:26px; margin-bottom:5px;">⚔️ ACADEMY WORLDS V7</h1>
+        <p style="font-size:12px; color:#94a3b8; margin-bottom:15px;">Roblox Graphic Upgrade & Particle Systems</p>
+        
+        <div class="map-grid">
+            <div class="world-card" style="border-color:#3b82f6;">
+                <h3 style="color:#60a5fa; text-align:left;">🌎 โลกที่ 1: มิติมหานครไซเบอร์คณิต</h3>
+                <div class="stage-btn-group">
+                    <button class="stage-btn" onclick="selectStage(1, 1)">ด่าน 1-1</button>
+                    <button class="stage-btn" onclick="selectStage(1, 2)">ด่าน 1-2</button>
+                    <button class="stage-btn" onclick="selectStage(1, 3)">ด่าน 1-3</button>
+                </div>
+            </div>
+            <div class="world-card" style="border-color:#ef4444;">
+                <h3 style="color:#f87171; text-align:left;">🌋 โลกที่ 2: ดินแดนลาวาเคมีพิศวง</h3>
+                <div class="stage-btn-group">
+                    <button class="stage-btn" style="background:#dc2626;" onclick="selectStage(2, 1)">ด่าน 2-1</button>
+                    <button class="stage-btn" style="background:#dc2626;" onclick="selectStage(2, 2)">ด่าน 2-2</button>
+                    <button class="stage-btn" style="background:#dc2626;" onclick="selectStage(2, 3)">ด่าน 2-3</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="ff-lobby-ui" class="ff-lobby-container interactive" style="display:none;">
+    <div class="ff-left-shop">
+        <h3 style="color:#eab308; text-align:center; margin-bottom:10px;">👤 CHARACTER CUSTOMIZE</h3>
+        <div class="shop-tabs">
+            <button id="tab-gender-m" class="tab-btn active" onclick="AudioEngine.play('click'); selectGender('M')">👦 มั่นคง (ชาย)</button>
+            <button id="tab-gender-f" class="tab-btn" onclick="AudioEngine.play('click'); selectGender('F')">👧 แครี่ (หญิง)</button>
+        </div>
+        <div class="shop-tabs">
+            <button id="tab-wpn-trigger" class="tab-btn active" onclick="AudioEngine.play('click'); switchTab('wpn')">🗡️ คลังอาวุธ</button>
+            <button id="tab-cloth-trigger" class="tab-btn" onclick="AudioEngine.play('click'); switchTab('cloth')">👕 เสื้อผ้าแฟชั่น</button>
+        </div>
+        <div id="shop-item-container" class="item-list-scroll"></div>
+        <div style="background:rgba(255,255,255,0.03); border:1px solid #475569; padding:10px; border-radius:8px; font-size:12px; margin-top:8px;">
+            💎 เพชรรวมของคุณครู: <span id="lobby-coin-txt" style="color:#eab308; font-weight:bold;">500</span> บาร์
+            <br><span id="current-stage-lbl" style="color:#60a5fa; font-weight:bold;">กำลังเข้าสู่: ด่าน 1-1</span>
+        </div>
+        <button class="btn" style="margin-top:10px; font-size:16px;" onclick="AudioEngine.play('click'); startMission()">⚔️ ติดตั้งชุดแล้วลุยด่าน!</button>
+    </div>
+    <div class="ff-right-view"></div>
+</div>
+
+<div id="ui-layer">
+    <div style="display:flex; justify-content:space-between; width:100%">
+        <button id="back-lobby-btn" class="btn interactive" onclick="AudioEngine.play('click'); returnToMapMenu()" style="display:none; width:auto; margin:0; background:#374151; box-shadow:0 4px 0 #1f2937;">↩️ แผนที่หลัก</button>
+        <div id="hud-bar" style="display:none; gap:8px">
+            <div class="hud-card">🩸 HP: <span id="hp-txt">100</span></div>
+            <div class="hud-card" style="color:#eab308">💎 เพชร: <span id="coin-txt">500</span></div>
+        </div>
+    </div>
+    <div id="joystick-wrapper" class="interactive"><div id="joystick-stick"></div></div>
+    <div id="action-layout" class="interactive">
+        <button id="interact-btn" class="btn-action" onclick="handleInteraction()">OPEN</button>
+        <button class="btn-action btn-atk" onclick="triggerAttack()">FIRE</button>
+        <button class="btn-action btn-jmp" onclick="triggerJump()">JUMP</button>
+    </div>
+</div>
+
+<div id="quiz-screen" class="popup-overlay" style="display:none;">
+    <div class="popup-content interactive">
+        <div style="font-size:12px; color:#eab308; font-weight:bold; text-align:center;">📦 EPIC GOLDEN CHEST (ตอบคำถามเพื่อรับรางวัลกิฟต์เซ็ต)</div>
+        <h3 id="quiz-q-text" style="font-size:16px; margin-top:12px; text-align:center; line-height:1.5;">คำถาม</h3>
+        <div id="quiz-ans-box" class="ans-grid"></div>
+    </div>
+</div>
+
+<script>
+/* =====================================================
+📦 DATA MODULES
+===================================================== */
+const WEAPONS = [
+    { name: "มีดพลาสม่าฝึกหัด", color: 0x10b981, price: 0, length: 1.8 },
+    { name: "ไซเบอร์เซเบอร์ส้ม", color: 0xea580c, price: 30, length: 2.5 },
+    { name: "หอกอควาบลูไลท์", color: 0x2563eb, price: 60, length: 3.2 },
+    { name: "ง้าวแดงพลังทำลาย", color: 0xef4444, price: 90, length: 3.8 },
+    { name: "คทาเวทคริสตัลม่วง", color: 0xa855f7, price: 120, length: 2.8 },
+    { name: "ดาบยักษ์บัสเตอร์ซอร์ด", color: 0xf59e0b, price: 150, length: 4.8 },
+    { name: "เคียวมรณะนีออนชมพู", color: 0xec4899, price: 180, length: 4.3 },
+    { name: "เรเปียร์ประกายแสงดาว", color: 0x22d3ee, price: 210, length: 3.0 },
+    { name: "กระบองสายฟ้าทันเดอร์", color: 0xeab308, price: 250, length: 3.4 },
+    { name: "ดาบมหาเทพนิรันดร์ขาว", color: 0xffffff, price: 350, length: 5.5 }
+];
+
+const CLOTHS = [
+    { name: "ชุดนักเรียนมาตรฐาน", color: 0x2563eb, price: 0 },
+    { name: "ชุดผู้บัญชาการรบ", color: 0x1e293b, price: 20 },
+    { name: "ชุดลายพรางป่าทึบ", color: 0x166534, price: 40 },
+    { name: "ชุดสูทนักสืบรัตติกาล", color: 0x3f3f46, price: 60 },
+    { name: "ชุดแจ็กเก็ตแดงเพลิง", color: 0xdc2626, price: 80 },
+    { name: "ชุดโรบอทนีออนไซเบอร์", color: 0x06b6d4, price: 100 },
+    { name: "ชุดยมทูตเสื้อคลุมดำ", color: 0x09090b, price: 120 },
+    { name: "ชุดองค์ชายเมทัลลิก", color: 0xe2e8f0, price: 140 },
+    { name: "ชุดวอร์มนีออนเหลือง", color: 0xeab308, price: 160 },
+    { name: "ชุดฮู้ดดี้สตรีทชมพู", color: 0xec4899, price: 180 }
+];
+
+const BANK = [
+    { q: "กำหนด f(x) = 2x³ - 3x² - 12x + 5 จงหาค่าวิกฤตทั้งหมดของฟังก์ชันนี้", a: ["x = 2 และ x = -1", "x = -2 และ x = 1", "x = 3 และ x = -2"], c: "x = 2 และ x = -1" },
+    { q: "วัตถุมวล 2 kg วิ่งแนวตรงบนพื้นลื่นด้วยความเร็วคงที่ 10 m/s มีแรงต้านคงที่ 4 N สวนทาง วัตถุจะใช้เวลากี่วินาทีจึงหยุดนิ่ง", a: ["5.0 วินาที", "2.5 วินาที", "10.0 วินาที"], c: "5.0 วินาที" },
+    { q: "สารละลายกรดแก่ HCl เข้มข้น 1.0 x 10⁻³ mol/dm³ จะมีค่า pH เท่าใด", a: ["3", "7", "1"], c: "3" }
+];
+
+/* =====================================================
+🎵 AUDIO SYNTH
+===================================================== */
+const AudioEngine = {
+    ctx: null,
+    init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if(this.ctx && this.ctx.state==='suspended') this.ctx.resume(); },
+    play(type) {
+        this.init(); if(!this.ctx) return;
+        let osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        let now = this.ctx.currentTime;
+        if(type==='click') {
+            osc.frequency.setValueAtTime(550, now); gain.gain.setValueAtTime(0.05, now); gain.gain.linearRampToValueAtTime(0, now+0.05);
+            osc.start(now); osc.stop(now+0.05);
+        } else if(type==='jump') {
+            osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(420, now+0.1); gain.gain.setValueAtTime(0.08, now); gain.gain.linearRampToValueAtTime(0, now+0.1);
+            osc.start(now); osc.stop(now+0.1);
+        } else if(type==='hit') {
+            osc.type='sawtooth'; osc.frequency.setValueAtTime(180, now); gain.gain.setValueAtTime(0.12, now); gain.gain.linearRampToValueAtTime(0, now+0.08);
+            osc.start(now); osc.stop(now+0.08);
+        } else if(type==='coin') {
+            osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(784, now+0.06); gain.gain.setValueAtTime(0.06, now); gain.gain.linearRampToValueAtTime(0, now+0.12);
+            osc.start(now); osc.stop(now+0.12);
+        }
+    }
+};
+
+/* =====================================================
+📐 CORE THREE.JS
+===================================================== */
+let scene, camera, renderer, player, weaponMesh = null;
+let headGroup, bodyMesh, armL, armR, legL, legR;
+let gameActive = false, isLobbyMode = false, quizActive = false;
+let coins = 500, hp = 100, currentGender = 'M';
+let items = [], monsters = [], scenery = [], particles = [];
+let chestMesh = null, glowRing = null, chestBeacon = null;
+let currentTab = 'wpn', usedQ = [], listPreviews = [];
+let selectedWorld = 1, selectedStage = 1;
+
+let joyInput = { x: 0, y: 0 }, isJoyDragging = false;
+let moveState = { forward: false, backward: false, left: false, right: false };
+let isJumping = false, vy = 0;
+let selectedWpn = WEAPONS[0], selectedCloth = CLOTHS[0];
+
+function initGame3D() {
+    const container = document.getElementById('canvas-container');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020617);
+    scene.fog = new THREE.FogExp2(0x020617, 0.015);
+
+    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    let sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(15, 50, 15); scene.add(sun);
+
+    buildCharacter3D();
+    buildMapScenery();
+    bindControls();
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    updateCurrencyHUD();
+    loop();
+}
+
+function selectStage(w, s) {
+    AudioEngine.play('click');
+    selectedWorld = w; selectedStage = s;
+    document.getElementById('current-stage-lbl').textContent = `กำลังเข้าสู่: โลกที่ ${w} ด่าน ${w}-${s}`;
+    document.getElementById('main-menu-screen').style.display = 'none';
+    document.getElementById('ff-lobby-ui').style.display = 'flex';
+    isLobbyMode = true; gameActive = false;
+    buildCharacter3D(); switchTab('wpn');
+}
+
+function returnToMapMenu() {
+    listPreviews.forEach(p => p.stop = true); listPreviews = [];
+    document.getElementById('main-menu-screen').style.display = 'flex';
+    document.getElementById('ff-lobby-ui').style.display = 'none';
+    document.getElementById('hud-bar').style.display = 'none';
+    document.getElementById('joystick-wrapper').style.display = 'none';
+    document.getElementById('action-layout').style.display = 'none';
+    document.getElementById('back-lobby-btn').style.display = 'none';
+    document.getElementById('interact-btn').style.display = 'none';
+    isLobbyMode = false; gameActive = false;
+    buildCharacter3D();
+}
+
+/* =====================================================
+🧑‍🎨 CHARACTER 3D MODEL
+===================================================== */
+function buildCharacter3D() {
+    if(player) scene.remove(player);
+    player = new THREE.Group();
+
+    let skinMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.6 });
+    let clothMat = new THREE.MeshStandardMaterial({ color: selectedCloth.color, roughness: 0.4 });
+    let blackMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+
+    headGroup = new THREE.Group();
+    let face = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), skinMat); headGroup.add(face);
+    
+    if(currentGender === 'M') {
+        let hair = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        hair.position.set(0, 0.26, 0); headGroup.add(hair);
+    } else {
+        let hairMat = new THREE.MeshStandardMaterial({ color: 0xea580c });
+        let hairB = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), hairMat); hairB.position.y = 0.04; headGroup.add(hairB);
+    }
+    headGroup.position.y = 2.35; player.add(headGroup);
+
+    bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.35, 1.0, 16), clothMat); bodyMesh.position.y = 1.45; player.add(bodyMesh);
+    armL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.8), skinMat); armL.position.set(-0.55, 1.45, 0); player.add(armL);
+    armR = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.8), skinMat); armR.position.set(0.55, 1.45, 0); player.add(armR);
+    legL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85), blackMat); legL.position.set(-0.2, 0.48, 0); player.add(legL);
+    legR = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85), blackMat); legR.position.set(0.2, 0.48, 0); player.add(legR);
+
+    let weaponGroup = new THREE.Group();
+    let wpnLen = selectedWpn.length || 1.8;
+    // ✨ อาวุธเรืองแสงนีออนสไตล์ Roblox ไซเบอร์
+    let blade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, wpnLen), new THREE.MeshStandardMaterial({ color: selectedWpn.color, emissive: selectedWpn.color, emissiveIntensity: 1.5 }));
+    blade.rotation.x = Math.PI / 2; blade.position.z = -wpnLen / 2; weaponGroup.add(blade);
+    weaponGroup.position.set(0.55, 1.25, 0.1); weaponMesh = weaponGroup; player.add(weaponMesh);
+
+    if(isLobbyMode) { player.position.set(1.1, -0.6, 1.2); player.rotation.y = -0.4; }
+    else { player.position.set(0, 0, 85); player.rotation.y = 0; }
+    scene.add(player);
+}
+
+/* =====================================================
+🛒 3D SHOP MECHANICS
+===================================================== */
+function switchTab(tab) { currentTab = tab; document.getElementById('tab-wpn-trigger').className = tab === 'wpn' ? 'tab-btn active' : 'tab-btn'; document.getElementById('tab-cloth-trigger').className = tab === 'cloth' ? 'tab-btn active' : 'tab-btn'; renderShopItems(); }
+function renderShopItems() {
+    listPreviews.forEach(p => p.stop = true); listPreviews = [];
+    let container = document.getElementById('shop-item-container'); container.innerHTML = '';
+    let dataset = currentTab === 'wpn' ? WEAPONS : CLOTHS;
+    let activeItem = currentTab === 'wpn' ? selectedWpn : selectedCloth;
+
+    dataset.forEach((item) => {
+        let card = document.createElement('div'); card.className = `ff-item-card ${activeItem.name === item.name ? 'equipped' : ''}`;
+        let p3dBox = document.createElement('div'); p3dBox.className = 'preview-3d-box'; card.appendChild(p3dBox);
+        let textInfo = document.createElement('div'); textInfo.style.flex = "1";
+        textInfo.innerHTML = `<b style="font-size:13px; color:#fff">${item.name}</b><br><span style="color:#eab308; font-size:11px; font-weight:bold;">💎 ${item.price} บาร์</span>`;
+        card.appendChild(textInfo);
+
+        let btnAct = document.createElement('button'); btnAct.className = 'btn'; btnAct.style.width = 'auto'; btnAct.style.padding = '6px 12px'; btnAct.style.margin = '0';
+        btnAct.textContent = activeItem.name === item.name ? "เลือกอยู่" : (coins >= item.price ? "สวมใส่" : "เงินไม่พอ");
+        btnAct.onclick = () => { if(coins >= item.price) { if(currentTab === 'wpn') selectedWpn = item; else selectedCloth = item; buildCharacter3D(); renderShopItems(); } };
+        card.appendChild(btnAct); container.appendChild(card);
+        setupSub3DPreview(p3dBox, item, currentTab);
+    });
+}
+
+function setupSub3DPreview(dom, item, mode) {
+    let w = dom.clientWidth || 75, h = dom.clientHeight || 75;
+    let sScene = new THREE.Scene(); sScene.background = new THREE.Color(0x0f172a);
+    let sCam = new THREE.PerspectiveCamera(50, w/h, 0.1, 10); sCam.position.set(0, 0, 2.5);
+    let sRen = new THREE.WebGLRenderer({ antialias: true }); sRen.setSize(w, h); dom.appendChild(sRen.domElement);
+    sScene.add(new THREE.AmbientLight(0xffffff, 1.2));
+
+    let previewMesh = mode === 'wpn' ? 
+        new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 1.5), new THREE.MeshStandardMaterial({ color: item.color, emissive: item.color })) :
+        new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.4), new THREE.MeshStandardMaterial({ color: item.color }));
+    sScene.add(previewMesh); if(mode==='wpn') previewMesh.rotation.z = Math.PI / 4;
+
+    let pObj = { stop: false }; listPreviews.push(pObj);
+    function subLoop() {
+        if(pObj.stop) { sRen.dispose(); if(sRen.domElement.parentNode) sRen.domElement.parentNode.removeChild(sRen.domElement); return; }
+        requestAnimationFrame(subLoop); previewMesh.rotation.y += 0.03; sRen.render(sScene, sCam);
+    }
+    subLoop();
+}
+
+function selectGender(g) { currentGender = g; selectGenderVisual(); buildCharacter3D(); }
+function selectGenderVisual() { document.getElementById('tab-gender-m').className = currentGender === 'M' ? 'tab-btn active' : 'tab-btn'; document.getElementById('tab-gender-f').className = currentGender === 'F' ? 'tab-btn active' : 'tab-btn'; }
+function startMission() { 
+    listPreviews.forEach(p => p.stop = true); listPreviews = [];
+    document.getElementById('ff-lobby-ui').style.display = 'none'; document.getElementById('back-lobby-btn').style.display = 'block'; document.getElementById('hud-bar').style.display = 'flex'; document.getElementById('joystick-wrapper').style.display = 'flex'; document.getElementById('action-layout').style.display = 'flex';
+    isLobbyMode = false; gameActive = true; buildCharacter3D(); buildMapScenery(); spawnEntities(); 
+}
+
+/* =====================================================
+💥 PARTICLE ENGINE (เอฟเฟกต์ระเบิดกระจายสไตล์ ROBLOX)
+===================================================== */
+function spawnParticles(pos, color, count=15) {
+    for(let i=0; i<count; i++) {
+        let p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), new THREE.MeshBasicMaterial({ color: color }));
+        p.position.copy(pos);
+        p.userData = {
+            vx: (Math.random() - 0.5) * 0.2,
+            vy: Math.random() * 0.25 + 0.05,
+            vz: (Math.random() - 0.5) * 0.2,
+            life: 30
+        };
+        scene.add(p); particles.push(p);
+    }
+}
+
+/* =====================================================
+🗺️ MAP & ROBLOX CYBER STAGE GRAPHICS
+===================================================== */
+function buildMapScenery() {
+    scenery.forEach(s => scene.remove(s)); scenery = [];
+    if(chestMesh) scene.remove(chestMesh); if(glowRing) scene.remove(glowRing); if(chestBeacon) scene.remove(chestBeacon);
+
+    // ปรับเปลี่ยนโทนสีและสภาพด่านตามโลกที่เลือก
+    let groundColor = selectedWorld === 1 ? 0x0f172a : 0x7f1d1d; // โลก 2 พื้นสีลาวาแดงเดือด
+    let wallColor = selectedWorld === 1 ? 0x1e3a8a : 0xf97316;
+
+    let ground = new THREE.Mesh(new THREE.PlaneGeometry(35, 200), new THREE.MeshStandardMaterial({ color: groundColor, roughness: 0.7 }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground); scenery.push(ground);
+
+    for(let z = -90; z < 90; z += 12) {
+        let wL = new THREE.Mesh(new THREE.BoxGeometry(2.5, 4, 2.5), new THREE.MeshStandardMaterial({ color: wallColor })); wL.position.set(-14, 2, z); scene.add(wL); scenery.push(wL);
+        let wR = new THREE.Mesh(new THREE.BoxGeometry(2.5, 4, 2.5), new THREE.MeshStandardMaterial({ color: wallColor })); wR.position.set(14, 2, z+6); scene.add(wR); scenery.push(wR);
+        
+        // ถ้าอยู่โลก 2 จะเพิ่มแท่นคริสตัลหนามกีดขวางตรงกลางทางเดิน
+        if(selectedWorld === 2 && z !== 0 && z < 60) {
+            let spike = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2, 4), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xa855f7 }));
+            spike.position.set((Math.random() - 0.5) * 10, 1, z); scene.add(spike); scenery.push(spike);
+        }
+    }
+
+    // 📦 ออกแบบหีบทองคำโบราณส่งแสงเลเซอร์วิเศษขึ้นฟ้า (Roblox Light Beacon)
+    chestMesh = new THREE.Group();
+    let base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.5), new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8 })); base.position.y = 0.5; chestMesh.add(base);
+    let lid = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd97706 })); lid.position.y = 1.0; chestMesh.add(lid);
+    chestMesh.position.set(0, 0, -75); scene.add(chestMesh);
+
+    let ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.4, 16), new THREE.MeshBasicMaterial({ color: 0x06b6d4, side: THREE.DoubleSide, transparent:true, opacity:0.6 }));
+    ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.1, -75); glowRing = ring; scene.add(glowRing);
+
+    // ลำแสงเลเซอร์ชี้ฟ้า
+    let beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 80, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4 }));
+    beacon.position.set(0, 40, -75); chestBeacon = beacon; scene.add(chestBeacon);
+}
+
+function spawnEntities() {
+    monsters.forEach(m => scene.remove(m.mesh)); items.forEach(i => scene.remove(i)); monsters = []; items = [];
+    if(isLobbyMode) return;
+    for(let z = -60; z < 75; z += 9) {
+        let gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4 }));
+        gem.position.set((Math.random() - 0.5) * 14, 1.2, z); scene.add(gem); items.push(gem);
+
+        let monMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 1.2), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+        monMesh.position.set((Math.random() - 0.5) * 16, 0.8, z - 3); scene.add(monMesh);
+        monsters.push({ mesh: monMesh, speed: 0.14, dir: Math.random() > 0.5 ? 1 : -1, hp: 2, hitTimer: 0 });
+    }
+}
+
+/* =====================================================
+🕹️ CONTROLS MATRIX
+===================================================== */
+function bindControls() {
+    const wrap = document.getElementById('joystick-wrapper'), stick = document.getElementById('joystick-stick');
+    function handleJoy(ex, ey) {
+        let rect = wrap.getBoundingClientRect();
+        let dx = ex - (rect.left + rect.width/2), dy = ey - (rect.top + rect.height/2);
+        let dist = Math.sqrt(dx*dx + dy*dy), maxDist = 38;
+        if(dist > maxDist) { dx *= maxDist/dist; dy *= maxDist/dist; }
+        stick.style.transform = `translate(${dx}px, ${dy}px)`; joyInput.x = dx / maxDist; joyInput.y = dy / maxDist;
+    }
+    wrap.addEventListener('mousedown', (e) => { isJoyDragging = true; AudioEngine.init(); handleJoy(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => { if(isJoyDragging) handleJoy(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { isJoyDragging = false; stick.style.transform = 'translate(0px,0px)'; joyInput = {x:0, y:0}; });
+    wrap.addEventListener('touchstart', (e) => { e.preventDefault(); isJoyDragging = true; handleJoy(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+    window.addEventListener('touchmove', (e) => { if(isJoyDragging) handleJoy(e.touches[0].clientX, e.touches[0].clientY); });
+    window.addEventListener('touchend', () => { isJoyDragging = false; stick.style.transform = 'translate(0px,0px)'; joyInput = {x:0, y:0}; });
+
+    window.addEventListener('keydown', (e) => {
+        AudioEngine.init(); if(e.key==='w'||e.key==='ArrowUp') moveState.forward = true; if(e.key==='s'||e.key==='ArrowDown') moveState.backward = true;
+        if(e.key==='a'||e.key==='ArrowLeft') moveState.left = true; if(e.key==='d'||e.key==='ArrowRight') moveState.right = true;
+        if(e.key===' ') triggerJump(); if(e.key==='f'||e.key==='Enter') triggerAttack(); if(e.key==='e') handleInteraction();
+    });
+    window.addEventListener('keyup', (e) => {
+        if(e.key==='w'||e.key==='ArrowUp') moveState.forward = false; if(e.key==='s'||e.key==='ArrowDown') moveState.backward = false;
+        if(e.key==='a'||e.key==='ArrowLeft') moveState.left = false; if(e.key==='d'||e.key==='ArrowRight') moveState.right = false;
+    });
+}
+
+function triggerJump() { if(!isJumping && gameActive) { vy = 0.25; isJumping = true; AudioEngine.play('jump'); } }
+function triggerAttack() {
+    if(!gameActive) return; AudioEngine.play('hit');
+    if(weaponMesh) { weaponMesh.rotation.y += 1.2; setTimeout(() => { if(weaponMesh) weaponMesh.rotation.y -= 1.2; }, 80); }
+    
+    // ✨ ระเบิดเอฟเฟกต์ประกายไฟสแลชออกจากปลายดาบเมื่อกดเหวี่ยงอาวุธ
+    let slashPos = player.position.clone(); slashPos.z -= 2; slashPos.y += 1;
+    spawnParticles(slashPos, selectedWpn.color, 8);
+
+    let reach = selectedWpn.length ? selectedWpn.length + 2.0 : 4.0;
+    monsters.forEach((m, idx) => {
+        if(player.position.distanceTo(m.mesh.position) <= reach) {
+            m.hp -= 1; m.hitTimer = 5; // กะพริบสีแดง
+            if(m.hp <= 0) {
+                spawnParticles(m.mesh.position, 0xef4444, 25); // ระเบิดแตกกระจายแนว Roblox!
+                scene.remove(m.mesh); monsters.splice(idx,1); coins += 40; updateCurrencyHUD();
+            }
+        }
+    });
+}
+
+function handleInteraction() { if(!gameActive || quizActive) return; if(player.position.distanceTo(chestMesh.position) < 4.5) openQuizGate(); }
+function updateCurrencyHUD() { document.getElementById('coin-txt').textContent = coins; document.getElementById('lobby-coin-txt').textContent = coins; }
+
+/* =====================================================
+🧠 QUIZ SYSTEM
+===================================================== */
+function openQuizGate() {
+    quizActive = true; gameActive = false;
+    let pool = BANK.filter(q => !usedQ.includes(q.q)); if(pool.length === 0) { usedQ = []; pool = [...BANK]; }
+    let targetQuiz = pool[Math.floor(Math.random() * pool.length)];
+
+    document.getElementById('quiz-q-text').textContent = targetQuiz.q;
+    let box = document.getElementById('quiz-ans-box'); box.innerHTML = '';
+
+    targetQuiz.a.forEach(txt => {
+        let b = document.createElement('button'); b.className = 'ans-option'; b.textContent = txt;
+        b.onclick = () => {
+            document.getElementById('quiz-screen').style.display = 'none'; quizActive = false;
+            if(txt === targetQuiz.c) {
+                let reward = Math.floor(Math.random() * 100) + 250;
+                alert(`🎯 ถูกต้อง! ปลดล็อกรางวัลกล่องทองระดับ Epic รับเพชร 💎 +${reward} บาร์!`);
+                coins += reward; usedQ.push(targetQuiz.q); updateCurrencyHUD(); returnToMapMenu();
+            } else {
+                alert("❌ คำตอบผิด! ระบบหีบดีดตัวส่งคุณครูกลับหน้าหลักเพื่อเริ่มด่านใหม่ค่ะ");
+                updateCurrencyHUD(); returnToMapMenu();
+            }
+        };
+        box.appendChild(b);
+    });
+    document.getElementById('quiz-screen').style.display = 'flex';
+}
+
+/* =====================================================
+🎮 CORE LOOP WITH PHYSICS & PARTICLES ANIMATIONS
+===================================================== */
+let stepTimer = 0;
+function loop() {
+    requestAnimationFrame(loop); let time = Date.now() * 0.003;
+
+    if (isLobbyMode && player) { player.rotation.y += 0.006; camera.position.set(0, 1.5, 4.0); camera.lookAt(0, 1.2, 0); }
+
+    if (gameActive && player) {
+        let mx = joyInput.x * 0.18, mz = joyInput.y * 0.18;
+        if (moveState.forward) mz = -0.18; if (moveState.backward) mz = 0.18;
+        if (moveState.left) mx = -0.18; if (moveState.right) mx = 0.18;
+
+        player.position.x += mx; player.position.z += mz;
+        player.position.x = Math.max(-13.0, Math.min(13.0, player.position.x));
+
+        // Roblox Tilt Animation: ตัวละครจะเอียงโน้มไปข้างหน้าตามแรงวิ่ง
+        if(Math.abs(mx) > 0.01 || Math.abs(mz) > 0.01) {
+            player.rotation.z = -mx * 1.2;
+            legL.rotation.x = Math.sin(time * 4) * 0.6; legR.rotation.x = -Math.sin(time * 4) * 0.6;
+            stepTimer++; if(stepTimer % 15 === 0) AudioEngine.play('coin'); // จำลองเสียงฝีเท้าเบาๆ
+        } else {
+            player.rotation.z = 0; legL.rotation.x = 0; legR.rotation.x = 0;
+        }
+
+        if (isJumping) { vy -= 0.015; player.position.y += vy; if (player.position.y <= 0) { player.position.y = 0; isJumping = false; } }
+
+        camera.position.set(player.position.x, player.position.y + 4.8, player.position.z + 8.0);
+        camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z - 4);
+
+        // หีบลอยขึ้นลง + วงแหวนเวทมนตร์หมุน
+        if(chestMesh) chestMesh.position.y = Math.sin(time * 2) * 0.15 + 0.1;
+        if(glowRing) glowRing.rotation.z -= 0.02;
+
+        document.getElementById('interact-btn').style.display = player.position.distanceTo(chestMesh.position) < 4.5 ? 'block' : 'none';
+
+        items.forEach((gem, idx) => { gem.rotation.y += 0.05; if(player.position.distanceTo(gem.position) < 2.0) { scene.remove(gem); items.splice(idx, 1); coins += 25; updateCurrencyHUD(); AudioEngine.play('coin'); } });
+
+        monsters.forEach(m => {
+            m.mesh.position.x += m.speed * m.dir; if(m.mesh.position.x > 13 || m.mesh.position.x < -13) m.dir *= -1;
+            
+            // การกะพริบตัวสีแดงเมื่อโดนตี
+            if(m.hitTimer > 0) { m.hitTimer--; m.mesh.material.color.setHex(0xffffff); } 
+            else { m.mesh.material.color.setHex(0xef4444); }
+
+            if(player.position.distanceTo(m.mesh.position) < 1.5) {
+                hp -= 8; document.getElementById('hp-txt').textContent = hp; player.position.z += 2.5;
+                if(hp <= 0) { hp = 100; returnToMapMenu(); }
+            }
+        });
+    }
+
+    // 🛡️ ประมวลผลลูปฟิสิกส์อนุภาค (Particles Loop) จางหายไปตามเวลา
+    for(let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i]; p.position.x += p.userData.vx; p.position.y += p.userData.vy; p.position.z += p.userData.vz;
+        p.userData.vy -= 0.01; // แรงโน้มถ่วงเม็ดพิกเซล
+        p.userData.life--;
+        if(p.userData.life <= 0) { scene.remove(p); particles.splice(i, 1); }
+    }
+
+    renderer.render(scene, camera);
+}
+
+initGame3D();
+</script>
+</body>
+</html>
+
